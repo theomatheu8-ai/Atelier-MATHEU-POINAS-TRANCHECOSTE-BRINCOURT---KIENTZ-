@@ -1,17 +1,18 @@
 import { spawn } from "node:child_process"
 import { dirname } from "node:path"
 import { defineConfig, type Plugin } from "vite"
+import { findPython } from "../.environnement/python.ts"
 
 const frontend = import.meta.dirname
 const repo = dirname(frontend)
-const apiPort = 4178
+const apiPort = Number(process.env.MERIDIAN_API_PORT || 4178)
 
 // En dev, Vite lance l’API Python et lui transmet /api.
 const pythonApi = (): Plugin => ({
   name: "python-api",
   apply: "serve",
   configureServer(server) {
-    const api = spawn("python3", ["-m", "backend", "--port", String(apiPort)], {
+    const api = spawn(findPython(), ["-m", "backend", "--port", String(apiPort)], {
       cwd: repo,
       stdio: ["ignore", "ignore", "inherit"],
     })

@@ -8,12 +8,25 @@ Le kit est un point de départ facultatif : un jeu de données de marché avec
 
 ## Démarrer
 
-Dans chaque groupe, une personne crée un fork pour le groupe et invite les autres membres. Clonez ce fork et ouvrez le dossier dans Orca. Utilisez Node.js 24, npm et Python 3.9 ou supérieur (commande `python3`). Le backend utilise la bibliothèque standard de Python.
+Utilisez **Node.js 24 avec npm** et **Python 3.9 ou supérieur**. Le serveur utilise uniquement la bibliothèque standard Python. Aucune clé API n’est requise pour démarrer.
+
+**Windows** — Double-cliquez sur `Demarrer.cmd` à la racine du dossier, ou tapez `npm.cmd start` dans PowerShell. Le fichier fonctionne même si PowerShell bloque `npm.ps1`.
+
+**macOS et Linux** — Ouvrez un terminal à la racine du projet et lancez `npm start`.
+
+Le premier démarrage nécessite Internet. Le lanceur installe les versions du fichier `package-lock.json`, y compris **Manrope**, **Lucide**, Vite et TypeScript. Les feuilles CSS sont incluses dans le dépôt. Le lanceur récupère ensuite l’historique Apple s’il manque et démarre le site. Les lancements suivants réutilisent l’installation tant que les dépendances restent identiques. Fermez le serveur précédent avec Ctrl+C avant une mise à jour.
+
+Si vous utilisez déjà Conda, vous pouvez installer Node.js et Python dans un environnement isolé depuis un terminal Conda.
 
 ```sh
-npm ci
-npm run dev
+conda env create -f .environnement/environment.yml
+conda activate meridian
+npm start
 ```
+
+Le lanceur cherche Python dans `.venv`, l’environnement actif, les commandes système puis les installations usuelles d’Anaconda sous Windows. Si besoin, définissez la variable d’environnement `MERIDIAN_PYTHON` avec le chemin complet de l’exécutable Python. Pour une deuxième copie du projet, choisissez un autre port d’API via `MERIDIAN_API_PORT` (4178 par défaut).
+
+Pour une installation manuelle, `npm ci --include=dev --include=optional` réinstalle les paquets. Utilisez ensuite `npm run dev` pour lancer le site sans télécharger les historiques, ou `npm run setup` pour préparer l’environnement sans lancer le serveur.
 
 Ouvrez l’adresse locale affichée par Vite. **Overview** rassemble la performance simulée, l’allocation cible et le risque Apple si l’historique local existe. Sans historique, l’accueil ouvre **Investment**, qui compare le portefeuille fictif à son indice de référence par titre, secteur et pays. **Research** permet de filtrer l’univers et d’ouvrir les fiches FMP. Le raccourci Ctrl K ouvre la recherche d’émetteurs. En local, Vite démarre avec le serveur de données et lui transmet la requête `/api/workshop.json`.
 
