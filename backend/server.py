@@ -7,6 +7,15 @@ from .news_exclusion import evaluate_exclusions
 
 ROUTE = "/api/workshop.json"
 EXCLUSION_ROUTE = "/api/exclusions"
+P2_PREFIX = "/api/p2/"          # module Personne 2 (portfolio_management/api.py)
+P2_MAX_BODY = 1_000_000         # octets
+
+
+def p2_routes():
+    """Routes du module P2, importées à la demande : le serveur et ses tests restent utilisables
+    sans les dépendances scientifiques (numpy, pandas, cvxpy…)."""
+    from portfolio_management import api
+    return api
 
 
 
@@ -15,13 +24,55 @@ def create_api_server(snapshot, port):
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            self.serve_snapshot()
+            if urlsplit(self.path).path.startswith(P2_PREFIX):
+                self.serve_p2()
+            else:
+                self.serve_snapshot()
 
         def do_HEAD(self):
             self.serve_snapshot()
 
         def do_POST(self):
-            self.serve_snapshot()
+            if urlsplit(self.path).path.startswith(P2_PREFIX):
+                self.serve_p2()
+            else:
+                self.serve_snapshot()
+
+        def serve_p2(self):
+            path = urlsplit(self.path).path
+            try:
+                api = p2_routes()
+            except ImportError as e:
+                return self.reply_json(503, {"error": f"Module P2 indisponible ({e}). Installer : "
+                                                      "pip install -r portfolio_management/requirements.txt"})
+            table = api.ROUTES_GET if self.command == "GET" else api.ROUTES_POST
+            autre = api.ROUTES_POST if self.command == "GET" else api.ROUTES_GET
+            if path not in table:
+                if path in autre:
+                    return self.reply(405, b"", allow="POST" if self.command == "GET" else "GET")
+                return self.reply_json(404, {"error": "Ressource introuvable"})
+            if self.command == "GET":
+                return self.reply_json(200, table[path]())
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > P2_MAX_BODY:
+                return self.reply_json(413, {"error": "Requête trop volumineuse."})
+            try:
+                req = json.loads(self.rfile.read(length) or b"{}")
+                if not isinstance(req, dict):
+                    raise ValueError("objet JSON attendu")
+            except ValueError as e:
+                return self.reply_json(400, {"error": f"Corps JSON invalide : {e}"})
+            try:
+                return self.reply_json(200, table[path](req))
+            except api.ErreurRequete as e:
+                return self.reply_json(400, {"error": str(e)})
+            except api.ErreurCalcul as e:
+                return self.reply_json(422, {"error": str(e)})
+            except Exception as e:  # noqa: BLE001 — message renvoyé à l'interface, pas de trace
+                return self.reply_json(500, {"error": f"Erreur interne du module P2 : {type(e).__name__}: {e}"})
+
+        def reply_json(self, status, obj):
+            self.reply(status, json.dumps(obj, ensure_ascii=False, allow_nan=False).encode("utf-8"))
 
         do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_POST
 
