@@ -1,0 +1,44 @@
+{
+  "fallback_news": [
+    {
+      "ticker": "AAPL",
+      "title": "Apple supply chain disruption reported in Asian manufacturing hubs amid semiconductor shortages",
+      "source": "Financial Times",
+      "published_at": "2026-12-10",
+      "category": "supply_chain_gvc",
+      "severity": 0.85
+    },
+    {
+      "ticker": "AAPL",
+      "title": "Apple faces antitrust scrutiny over App Store practices and developer commissions",
+      "source": "Reuters",
+      "published_at": "2026-12-08",
+      "category": "regulatory_antitrust",
+      "severity": 0.90
+    },
+    {
+      "ticker": "MSFT",
+      "title": "Microsoft cloud growth accelerates with enterprise AI adoption",
+      "source": "Wall Street Journal",
+      "published_at": "2026-12-11",
+      "category": "earnings_credit",
+      "severity": 0.10
+    },
+    {
+      "ticker": "NVDA",
+      "title": "NVIDIA supply chain constraints eased as advanced packaging capacity expands",
+      "source": "Bloomberg",
+      "published_at": "2026-12-09",
+      "category": "supply_chain_gvc",
+      "severity": 0.20
+    },
+    {
+      "ticker": "OR.PA",
+      "title": "L'Oreal sustainability targets met ahead of schedule with carbon-neutral facilities",
+      "source": "Les Echos",
+      "published_at": "2026-12-05",
+      "category": "climate_esg",
+      "severity": 0.05
+    }
+  ]
+}

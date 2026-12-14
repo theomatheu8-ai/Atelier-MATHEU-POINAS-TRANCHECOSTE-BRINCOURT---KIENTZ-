@@ -1,6 +1,7 @@
 import type { Issuer, WorkshopSnapshot } from "./types.ts"
 import { change, countryName, date, escape, label, quantity, webUrl } from "./format.ts"
 import { renderInvestment } from "./investment.ts"
+import { renderExclusions } from "./exclusions.ts"
 import { connectTable, issuerLink, metric } from "./view.ts"
 
 const content = document.querySelector<HTMLElement>("#content")!
@@ -86,10 +87,11 @@ function renderIssuer(issuer: Issuer) {
 function renderRoute() {
   if (!snapshot) return
   const route = location.hash.slice(1)
+  const exclusionsView = route === "exclusions"
   const research = route === "research" || route.startsWith("research/")
-  const view = research ? "research" : "investment"
+  const view = exclusionsView ? "exclusions" : (research ? "research" : "investment")
   const issuer = research && snapshot.issuers.find((item) => route === `research/${encodeURIComponent(item.id)}`)
-  const title = research ? "Research" : "Investment"
+  const title = exclusionsView ? "Exclusions & News" : (research ? "Research" : "Investment")
   document.title = `Workshop · ${issuer ? issuer.name : title}`
   document.querySelectorAll<HTMLElement>("nav [data-view]").forEach((item) => {
     if (item.dataset.view === view) item.setAttribute("aria-current", "page")
@@ -100,6 +102,7 @@ function renderRoute() {
   else if (route.startsWith("research/")) {
     content.innerHTML = '<div class="heading"><h1>Issuer not found</h1></div><a class="button" href="#research">Back to research</a>'
   } else if (research) renderResearch(snapshot)
+  else if (exclusionsView) renderExclusions(content, snapshot)
   else renderInvestment(content, snapshot)
 }
 

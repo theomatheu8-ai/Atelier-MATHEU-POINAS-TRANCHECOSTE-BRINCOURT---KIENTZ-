@@ -3,8 +3,10 @@ import json
 from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from .news_exclusion import evaluate_exclusions
 
 ROOT = Path(__file__).resolve().parents[1]
+
 DATA_DIR = ROOT / "data" / "research"
 OUTPUT = ROOT / "dist" / "api" / "workshop.json"
 
@@ -181,6 +183,7 @@ def load_workshop(folder=DATA_DIR):
             "constituents": constituents,
         },
         "issuers": sorted(issuers.values(), key=lambda row: row["name"].casefold()),
+        "exclusions": evaluate_exclusions(),
     }
 
 
