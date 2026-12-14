@@ -1,9 +1,13 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
+import json
 
 from .workshop import encode_snapshot
+from .news_exclusion import evaluate_exclusions
 
 ROUTE = "/api/workshop.json"
+EXCLUSION_ROUTE = "/api/exclusions"
+
 
 
 def create_api_server(snapshot, port):
@@ -22,12 +26,51 @@ def create_api_server(snapshot, port):
         do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_POST
 
         def serve_snapshot(self):
-            if urlsplit(self.path).path != ROUTE:
-                self.reply(404, b'{"error":"Ressource introuvable"}')
-            elif self.command in ("GET", "HEAD"):
-                self.reply(200, payload)
+            parsed_url = urlsplit(self.path)
+            path = parsed_url.path
+            if path == ROUTE:
+                if self.command in ("GET", "HEAD"):
+                    self.reply(200, payload)
+                else:
+                    self.reply(405, b"", allow="GET, HEAD")
+            elif path == EXCLUSION_ROUTE:
+                if self.command in ("GET", "HEAD"):
+                    query = parse_qs(parsed_url.query)
+                    raw_risks = query.get("risks", ["supply_chain_gvc,regulatory_antitrust"])[0]
+                    risks = [r for r in raw_risks.split(",") if r]
+                    
+                    raw_kw = query.get("keywords", [""])[0]
+                    keywords = [k for k in raw_kw.split(",") if k.strip()]
+                    
+                    min_sev = float(query.get("min_severity", [0.5])[0])
+                    max_w = float(query.get("max_weight", [0.10])[0])
+                    
+                    keep_aapl_param = query.get("keep_aapl_weight", [""])[0]
+                    keep_aapl = float(keep_aapl_param) if keep_aapl_param.strip() != "" else None
+                    
+                    # Parse initial weights if provided as JSON string or comma-separated pairs
+                    initial_weights = None
+                    init_w_str = query.get("initial_weights", [""])[0]
+                    if init_w_str:
+                        try:
+                            initial_weights = json.loads(init_w_str)
+                        except Exception:
+                            pass
+
+                    res = evaluate_exclusions(
+                        selected_risks=risks,
+                        custom_keywords=keywords,
+                        min_severity=min_sev,
+                        initial_weights=initial_weights,
+                        max_weight=max_w,
+                        keep_aapl_weight=keep_aapl
+                    )
+                    body = json.dumps(res, ensure_ascii=False).encode("utf-8")
+                    self.reply(200, body)
+                else:
+                    self.reply(405, b"", allow="GET, HEAD")
             else:
-                self.reply(405, b"", allow="GET, HEAD")
+                self.reply(404, b'{"error":"Ressource introuvable"}')
 
         def reply(self, status, body, allow=None):
             self.send_response(status)

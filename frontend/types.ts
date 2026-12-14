@@ -48,6 +48,21 @@ export type Exposure = {
   activeWeight: number
 }
 
+export type ExclusionsData = {
+  eligible_tickers: string[]
+  excluded_tickers: { ticker: string; motif: string; severity: number }[]
+  alerts: { ticker: string; title: string; source: string; publishedAt: string; category: string; severity: number }[]
+  weights_before: Record<string, number>
+  weights_after: Record<string, number>
+  parameters?: {
+    selected_risks: string[]
+    custom_keywords: string[]
+    min_severity: number
+    max_weight: number
+    keep_aapl_weight?: number | null
+  }
+}
+
 export type WorkshopSnapshot = {
   fund: { name: string }
   portfolio: {
@@ -65,4 +80,5 @@ export type WorkshopSnapshot = {
     constituents: Constituent[]
   }
   issuers: Issuer[]
+  exclusions?: ExclusionsData
 }
