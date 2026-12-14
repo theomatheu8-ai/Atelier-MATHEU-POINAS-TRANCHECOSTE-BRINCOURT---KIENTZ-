@@ -7,9 +7,10 @@
     "node": "24.x"
   },
   "scripts": {
+    "history": "python3 -m backend.history",
     "dev": "vite --config frontend/vite.config.ts",
     "typecheck": "tsc -p frontend",
-    "test": "python3 -m unittest discover -s test",
+    "test": "python3 -m unittest discover -s test && node --test test/*.test.ts",
     "build": "npm run typecheck && vite build --config frontend/vite.config.ts && python3 -m backend --export",
     "preview": "vite preview --config frontend/vite.config.ts",
     "dev:backend": "python3 -m backend"
@@ -18,5 +19,9 @@
     "@types/node": "24.19.5",
     "typescript": "7.0.2",
     "vite": "8.4.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "lucide": "^1.91.0"
   }
 }

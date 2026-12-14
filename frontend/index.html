@@ -4,19 +4,45 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Model portfolio, benchmark and issuer research.">
-  <title>Workshop · Investment</title>
+  <title>Meridian · Wealth analytics</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./main.ts"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
-  <header class="masthead">
+  <header class="masthead" id="sidebar">
+    <a class="brand" href="#overview" aria-label="Meridian home">
+      <svg viewBox="0 0 42 36" aria-hidden="true"><path fill="#48dfc1" d="M1 31 12 5h8L9 31zm13 0L25 5h8L22 31z"/><path fill="#f3fffb" d="m27 31 7-16 7 16z"/></svg>Meridian
+    </a>
     <nav aria-label="Main navigation">
+      <span>Apple mandate</span>
+      <a href="#overview" data-view="overview">Overview</a>
+      <a href="#portfolio" data-view="portfolio">Portfolio</a>
+      <a href="#backtest" data-view="backtest">Backtest</a>
+      <a href="#exclusions" data-view="exclusions">Exclusions & News</a>
+      <span>Market research</span>
       <a href="#investment" data-view="investment">Investment</a>
       <a href="#research" data-view="research">Research</a>
-      <a href="#exclusions" data-view="exclusions">Exclusions & News</a>
+      <a href="#data" data-view="data">Data</a>
     </nav>
+    <div class="rail-foot"><span>Simulation workspace</span><small>Private wealth · USD</small>
+      <svg viewBox="0 0 220 70" aria-hidden="true"><defs><path id="wave" d="M-5 36Q30 68 76 32T166 26T230 6"/></defs>
+        <g fill="none" stroke="#52debd" opacity=".36"><use href="#wave"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/><use href="#wave" y="24"/><use href="#wave" y="30"/></g>
+      </svg>
+    </div>
   </header>
+  <button id="shade" hidden aria-label="Close navigation" tabindex="-1"></button>
+  <div class="topbar">
+    <button id="menu" data-icon="Menu" aria-label="Menu" aria-expanded="false" aria-controls="sidebar"></button>
+    <span class="crumb">Workspace <b> / </b><strong id="page-title"></strong></span>
+    <button data-icon="research" id="lookup">Search issuers<kbd>Ctrl K</kbd></button>
+    <span class="simulation">Simulation</span>
+  </div>
+  <dialog id="finder" aria-label="Issuer search">
+    <form method="dialog"><input type="search" aria-label="Search issuers" placeholder="Search by issuer, ticker or ISIN" autofocus>
+      <button data-icon="X" aria-label="Close"></button></form>
+    <div id="matches"></div>
+  </dialog>
   <main id="content" tabindex="-1" aria-busy="true"><p role="status">Loading data…</p></main>
 </body>
 </html>

@@ -2,6 +2,11 @@ import type { Issuer, WorkshopSnapshot } from "./types.ts"
 import { change, countryName, date, escape, label, quantity, webUrl } from "./format.ts"
 import { renderInvestment } from "./investment.ts"
 import { renderExclusions } from "./exclusions.ts"
+import { renderData } from "./data.ts"
+import { renderLab } from "./lab.ts"
+import { mountIcons } from "./icons.ts"
+import "@fontsource-variable/manrope"
+import "./theme.css"
 import { connectTable, issuerLink, metric } from "./view.ts"
 
 const content = document.querySelector<HTMLElement>("#content")!
@@ -13,6 +18,47 @@ document.querySelector(".skip")?.addEventListener("click", (event) => {
 })
 
 const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("en-GB")
+
+mountIcons()
+const menu = document.querySelector<HTMLButtonElement>("#menu")!
+const shade = document.querySelector<HTMLButtonElement>("#shade")!
+function toggleMenu(open: boolean) {
+  document.body.classList.toggle("menu-open", open)
+  menu.setAttribute("aria-expanded", String(open))
+  shade.hidden = !open
+}
+menu.onclick = () => toggleMenu(true)
+shade.onclick = () => toggleMenu(false)
+document.querySelector("#sidebar")!.addEventListener("click", () => toggleMenu(false))
+const finder = document.querySelector<HTMLDialogElement>("#finder")!
+const query = finder.querySelector("input")!
+function matches() {
+  const term = fold(query.value.trim())
+  const results = snapshot?.issuers.filter(i => fold(i.name + " " + i.id + " " + (i.isin ?? "")).includes(term)).slice(0, 8)
+  finder.querySelector("#matches")!.innerHTML = results?.map(i => issuerLink(i.id, i.name + " · " + i.id)).join("") || "<p>No matches</p>"
+}
+function openFinder() {
+  query.value = ""
+  matches()
+  finder.showModal()
+  query.focus()
+}
+query.oninput = matches
+query.onkeydown = event => {
+  if (event.key === "Enter") {
+    event.preventDefault()
+    finder.querySelector("a")?.click()
+  }
+}
+finder.querySelector("#matches")!.addEventListener("click", () => finder.close())
+document.querySelector<HTMLButtonElement>("#lookup")!.onclick = openFinder
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") toggleMenu(false)
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault()
+    openFinder()
+  }
+})
 
 function renderResearch(data: WorkshopSnapshot) {
   const sectors = [...new Set(data.issuers.flatMap((issuer) => issuer.sector ?? []))].sort()
@@ -87,12 +133,16 @@ function renderIssuer(issuer: Issuer) {
 function renderRoute() {
   if (!snapshot) return
   const route = location.hash.slice(1)
-  const exclusionsView = route === "exclusions"
   const research = route === "research" || route.startsWith("research/")
-  const view = exclusionsView ? "exclusions" : (research ? "research" : "investment")
+  const view = research ? "research" :
+    route === "portfolio" || route === "backtest" || route === "exclusions" || route === "data" || route === "investment" ? route : "overview"
   const issuer = research && snapshot.issuers.find((item) => route === `research/${encodeURIComponent(item.id)}`)
-  const title = exclusionsView ? "Exclusions & News" : (research ? "Research" : "Investment")
-  document.title = `Workshop · ${issuer ? issuer.name : title}`
+  const title = {
+    exclusions: "Exclusions & News", research: "Research", investment: "Investment",
+    data: "Data", portfolio: "Portfolio", backtest: "Backtest & Benchmarks", overview: "Overview",
+  }[view]
+  document.title = `Meridian · ${issuer ? issuer.name : title}`
+  document.querySelector("#page-title")!.textContent = title
   document.querySelectorAll<HTMLElement>("nav [data-view]").forEach((item) => {
     if (item.dataset.view === view) item.setAttribute("aria-current", "page")
     else item.removeAttribute("aria-current")
@@ -102,7 +152,9 @@ function renderRoute() {
   else if (route.startsWith("research/")) {
     content.innerHTML = '<div class="heading"><h1>Issuer not found</h1></div><a class="button" href="#research">Back to research</a>'
   } else if (research) renderResearch(snapshot)
-  else if (exclusionsView) renderExclusions(content, snapshot)
+  else if (view === "exclusions") renderExclusions(content, snapshot)
+  else if (view === "data") renderData(content, snapshot)
+  else if (view === "portfolio" || view === "backtest" || view === "overview") void renderLab(content, view, snapshot.exclusions)
   else renderInvestment(content, snapshot)
 }
 

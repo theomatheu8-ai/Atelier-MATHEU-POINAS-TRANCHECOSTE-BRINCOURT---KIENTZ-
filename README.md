@@ -1,4 +1,4 @@
-# Kit de l’atelier
+# Meridian · Atelier de gestion de portefeuille
 
 Kit de démarrage de l’atelier de Centrale Marseille.
 
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Ouvrez l’adresse locale affichée par Vite. **Investment** compare le portefeuille fictif à son indice de référence par titre, secteur et pays. **Research** permet de filtrer l’univers et d’ouvrir les fiches FMP. En local, Vite démarre avec le serveur de données et lui transmet la requête `/api/workshop.json`.
+Ouvrez l’adresse locale affichée par Vite. **Overview** rassemble la performance simulée, l’allocation cible et le risque Apple si l’historique local existe. Sans historique, l’accueil ouvre **Investment**, qui compare le portefeuille fictif à son indice de référence par titre, secteur et pays. **Research** permet de filtrer l’univers et d’ouvrir les fiches FMP. Le raccourci Ctrl K ouvre la recherche d’émetteurs. En local, Vite démarre avec le serveur de données et lui transmet la requête `/api/workshop.json`.
 
 | Dossier | Rôle |
 | --- | --- |
@@ -23,7 +23,31 @@ Ouvrez l’adresse locale affichée par Vite. **Investment** compare le portefeu
 | `backend/` | API Python, validation des CSV, calcul des expositions et export JSON |
 | `data/research/` | Instantané CSV et dictionnaire |
 
+Dans **Data**, choisissez un secteur ou les positions fictives, puis cliquez sur une case de la matrice. La colonne définit l’axe X et la ligne l’axe Y du nuage de points. Les statistiques, l’histogramme et les médianes sectorielles portent sur l’indicateur Y, avec le même poids pour chaque émetteur. Cliquez sur un point pour ouvrir la fiche de l’émetteur.
+
+La matrice compare les indicateurs entre émetteurs à la date de l’instantané. Pearson utilise les valeurs brutes et Spearman leurs rangs moyens en cas d’égalité. Chaque paire requiert au moins trois observations complètes et deux variables non constantes. L’écart-type décrit la dispersion entre émetteurs. Le jeu de données ne contient pas les séries historiques nécessaires au calcul de la volatilité dans le temps.
+
 Pour lancer seulement l’API, utilisez `npm run dev:backend`, puis ouvrez `http://127.0.0.1:4178/api/workshop.json`.
+
+## Cas Apple · Portfolio et Backtest & Benchmarks
+
+Lancez `npm run history` pour créer ou actualiser `data/local/apple-history.json`, puis `npm run dev`. Rechargez la page après une actualisation des cours. Sous Windows, utilisez `npm.cmd` si PowerShell bloque `npm.ps1`. Le téléchargement requiert un accès à Yahoo Finance. Un échec conserve le dernier fichier valide. Les cours privés sont servis en local sur `/api/history.json` et restent hors de l’export statique. Sur une démo statique, ouvrez le JSON généré localement depuis un des deux onglets. Le navigateur traite ce fichier en mémoire.
+
+**Portfolio** part d’un cas fictif de 10 M USD initialement investis dans Apple. Par défaut, 30 % du portefeuille restent directement investis dans Apple à chaque rééquilibrage. Le plafond de 15 % par ETF porte sur les 70 % à réinvestir, soit 10,5 % du portefeuille par ETF. Les paramètres et le modèle choisi sont partagés entre les deux onglets jusqu’au rechargement. Appliquez les paramètres avant de changer d’onglet. L’export CSV donne les cibles brutes du jour, avant frais et couverture.
+
+**Backtest & Benchmarks** réestime les allocations sur 504 rendements passés avec un décalage d’une séance. Il rééquilibre toutes les 63 séances, laisse dériver les poids entre deux arbitrages et compte 252 séances par an. Les trois références sont Apple seul, l’ETF ACWI seul et le mélange passif au même poids direct d’Apple. Les deux couvertures s’appliquent au modèle CVaR. Les primes et valorisations quotidiennes sont théoriques. Les coûts par défaut sont de 5 points de base par côté sur les montants achetés et vendus, diversification initiale comprise.
+
+Pour modifier le modèle, changez `estimate` dans `frontend/allocation.ts`. Cette fonction reçoit une matrice de rendements décimaux journaliers. Les deux premières colonnes sont AAPL et ACWI. Les poids renvoyés suivent le même ordre et incluent la part Apple. La variance tient compte des covariances avec Apple. La minimisation de la CVaR historique à 95 % est une approximation par sous-gradient projeté. Le moteur de simulation et de couverture est dans `frontend/backtest.ts`. Les tests financiers se trouvent dans `test/allocation.test.ts`.
+
+Les ETF sont choisis a priori pour l’exercice. La simulation ne reconstitue ni les composants historiques de chaque fonds, ni les alertes disponibles à chaque date. L’impôt, le glissement de prix, les fourchettes des options et les contraintes de liquidité sont omis.
+
+### Exclusions et exposition indirecte
+
+**Exclusions & News** démarre avec des exemples identifiés comme tels. **Recalculate with RSS** interroge Google News sur les dix émetteurs suivis, avec un cache de dix minutes et des exemples de secours. La notation des titres est heuristique. **Apply to Portfolio** active les dernières exclusions calculées. Les poids du portefeuille de démonstration de dix actions restent distincts des poids optimisés. Un objectif Apple strictement positif saisi dans Exclusions remplace la cible de Portfolio pour le calcul filtré. Sans dérogation, une exclusion d’Apple ramène le poids direct à zéro.
+
+Les ETF comportant un émetteur exclu, ainsi que ceux dont les positions sont indisponibles, sont écartés quand il existe au moins une exclusion. Si un plafond empêche de répartir le capital, Portfolio affiche la contrainte à revoir. La comparaison historique conserve le mandat d’origine pour éviter d’utiliser une information future.
+
+**Allow ACWI in sleeve** autorise aussi ACWI dans la poche optimisée. Le benchmark passif reste disponible indépendamment du filtrage. L’exposition Apple additionne le poids direct et, pour chaque ETF, son poids multiplié par la fraction Apple publiée. Le choc Apple utilise cette même exposition. Le détail des sources précise les dates et signale les positions inconnues.
 
 ## Travailler en équipe
 

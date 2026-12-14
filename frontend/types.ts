@@ -49,6 +49,7 @@ export type Exposure = {
 }
 
 export type ExclusionsData = {
+  feed?: "rss" | "sample"
   eligible_tickers: string[]
   excluded_tickers: { ticker: string; motif: string; severity: number }[]
   alerts: { ticker: string; title: string; source: string; publishedAt: string; category: string; severity: number }[]

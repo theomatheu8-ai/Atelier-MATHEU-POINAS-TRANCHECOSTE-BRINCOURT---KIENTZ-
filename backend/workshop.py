@@ -183,7 +183,7 @@ def load_workshop(folder=DATA_DIR):
             "constituents": constituents,
         },
         "issuers": sorted(issuers.values(), key=lambda row: row["name"].casefold()),
-        "exclusions": evaluate_exclusions(),
+        "exclusions": evaluate_exclusions(use_live=False),
     }
 
 

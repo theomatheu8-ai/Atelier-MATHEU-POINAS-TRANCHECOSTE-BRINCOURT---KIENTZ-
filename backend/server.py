@@ -4,6 +4,7 @@ import json
 
 from .workshop import encode_snapshot
 from .news_exclusion import evaluate_exclusions
+from .history import HISTORY
 
 ROUTE = "/api/workshop.json"
 EXCLUSION_ROUTE = "/api/exclusions"
@@ -33,16 +34,28 @@ def create_api_server(snapshot, port):
                     self.reply(200, payload)
                 else:
                     self.reply(405, b"", allow="GET, HEAD")
+            elif path == "/api/history.json" and HISTORY.is_file():
+                if self.command in ("GET", "HEAD"):
+                    self.reply(200, HISTORY.read_bytes())
+                else:
+                    self.reply(405, b"", allow="GET, HEAD")
             elif path == EXCLUSION_ROUTE:
                 if self.command in ("GET", "HEAD"):
-                    query = parse_qs(parsed_url.query)
+                    query = parse_qs(parsed_url.query, keep_blank_values=True)
                     raw_risks = query.get("risks", ["supply_chain_gvc,regulatory_antitrust"])[0]
                     risks = [r for r in raw_risks.split(",") if r]
                     
                     raw_kw = query.get("keywords", [""])[0]
                     keywords = [k for k in raw_kw.split(",") if k.strip()]
                     
-                    min_sev = float(query.get("min_severity", [0.5])[0])
+                    min_sev_str = query.get("min_severity", ["0.5"])[0]
+                    try:
+                        min_sev = float(min_sev_str)
+                        if min_sev > 1.0:
+                            min_sev /= 100.0
+                    except (ValueError, TypeError):
+                        min_sev = 0.5
+
                     max_w = float(query.get("max_weight", [0.10])[0])
                     
                     keep_aapl_param = query.get("keep_aapl_weight", [""])[0]
@@ -63,7 +76,8 @@ def create_api_server(snapshot, port):
                         min_severity=min_sev,
                         initial_weights=initial_weights,
                         max_weight=max_w,
-                        keep_aapl_weight=keep_aapl
+                        keep_aapl_weight=keep_aapl,
+                        use_live=True
                     )
                     body = json.dumps(res, ensure_ascii=False).encode("utf-8")
                     self.reply(200, body)
